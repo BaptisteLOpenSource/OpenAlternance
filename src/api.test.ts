@@ -2,12 +2,7 @@ import { describe, expect, test, beforeAll, afterAll, afterEach } from "bun:test
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// db.ts and api.ts read env at import, before beforeAll: point them at the
-// test DB here, or Bun's .env sends DB tests to production.
-const DB = process.env.TEST_DATABASE_URL ?? "sqlite://:memory:";
-if (DB === process.env.DATABASE_URL) throw new Error("TEST_DATABASE_URL = DATABASE_URL: refuse de tester sur la prod");
-process.env.DATABASE_URL = DB;
-process.env.OPENALTERNANCE_PASSWORD = "mot-de-passe-de-test-ok";
+// Test env (DB, password) comes from src/test-env.ts, preloaded by bunfig.toml.
 const { handle, passwordProblem, authRequired } = await import("./api");
 const { digest } = await import("./auth");
 const { logoDeps } = await import("./logo");

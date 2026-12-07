@@ -2,12 +2,7 @@ import { describe, expect, test, beforeAll, afterAll, afterEach } from "bun:test
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// db.ts and api.ts read env at import, before beforeAll: point them at the
-// test DB here, or Bun's .env sends DB tests to production.
-const DB = process.env.TEST_DATABASE_URL ?? "sqlite://:memory:";
-if (DB === process.env.DATABASE_URL) throw new Error("TEST_DATABASE_URL = DATABASE_URL: refuse de tester sur la prod");
-process.env.DATABASE_URL = DB;
-process.env.OPENALTERNANCE_PASSWORD = "mot-de-passe-de-test-ok";
+// Test env (DB, password) comes from src/test-env.ts, preloaded by bunfig.toml.
 const { handle, passwordProblem, authRequired } = await import("./api");
 const { digest } = await import("./auth");
 const { logoDeps } = await import("./logo");
@@ -253,9 +248,9 @@ describe("base de test (TEST_DATABASE_URL)", () => {
     await auth("/api/entreprise", { method: "POST", body: JSON.stringify({ nom: "TEST-decale" }) });
     const bad = await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: "TEST-decale", date: "2026-02-30" }) });
     expect(bad.status).toBe(400);
-    const res = await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: "TEST-decale", date: "2026-12-01" }) });
+    const res = await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: "TEST-decale", date: "2099-12-01" }) });
     const state = (await res.json()) as { companies: { nom: string; prochaine_relance: string | null }[] };
-    expect(state.companies.find((c) => c.nom === "TEST-decale")?.prochaine_relance).toBe("2026-12-01");
+    expect(state.companies.find((c) => c.nom === "TEST-decale")?.prochaine_relance).toBe("2099-12-01");
   });
 
   test("doublon en casse différente -> 400", async () => {
@@ -767,10 +762,10 @@ describe("base de test (TEST_DATABASE_URL)", () => {
     const nom = "TEST-suivi-relance";
     await auth("/api/entreprise", { method: "POST", body: JSON.stringify({ nom }) });
     await auth("/api/echange", { method: "POST", body: JSON.stringify({ entreprise: nom, type: "mail", date: "2026-10-01" }) });
-    await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: nom, date: "2026-12-01" }) });
+    await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: nom, date: "2099-12-01" }) });
     const mail = (await suivi()).interactions.find((i) => i.nom === nom && i.type === "mail")!;
     await auth("/api/echange-modifier", { method: "POST", body: JSON.stringify({ id: String(mail.id), type: "mail", date: "2026-10-01", note: "x" }) });
-    expect((await suivi()).companies.find((c) => c.nom === nom)?.prochaine_relance).toBe("2026-12-01");
+    expect((await suivi()).companies.find((c) => c.nom === nom)?.prochaine_relance).toBe("2099-12-01");
   });
 
   test("lettre renvoyée en brouillon: candidature auto retirée, candidature manuelle gardée", async () => {
@@ -787,7 +782,7 @@ x` }) });
     await auth("/api/echange", { method: "POST", body: JSON.stringify({ entreprise: nom, type: "candidature", date: "2026-10-01" }) });
     await auth("/api/lettre-statut", { method: "POST", body: JSON.stringify({ entreprise: nom, statut: "brouillon" }) });
     const restantes = await sql<{ auto: string | null }[]>`SELECT i.auto FROM interactions i JOIN companies c ON c.id = i.company_id WHERE c.nom = ${nom} AND i.type = 'candidature'`;
-    expect(restantes).toEqual([{ auto: null }]);
+    expect([...restantes]).toEqual([{ auto: null }]);
   });
 
   test("poste refusé + poste ouvert: entreprise pas fermée, états par poste", async () => {

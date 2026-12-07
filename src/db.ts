@@ -21,7 +21,8 @@ function open(): Bun.SQL {
   if (dialect === "postgres") {
     // tls: Neon refuses plaintext connections; forced here rather than trusting the URL's sslmode.
     // prepare: false, cached SELECT * plans break after ALTER TABLE (column count mismatch).
-    return new Bun.SQL({ url: resolved.url, tls: true, prepare: false });
+    // idleTimeout: close pooled sockets before Neon suspends and kills them.
+    return new Bun.SQL({ url: resolved.url, tls: true, prepare: false, idleTimeout: 20 });
   }
   const boot = bootError(process.env, dialect);
   if (boot) throw new Error(boot);

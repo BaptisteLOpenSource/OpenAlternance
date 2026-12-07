@@ -136,6 +136,8 @@ export function useStore() {
   const [fiches, setFiches] = useState<Fiches>({});
   // A fetch overlapping a write may be stale: refetch instead of caching it.
   const writes = useRef(0);
+  const fichesRef = useRef(fiches);
+  fichesRef.current = fiches;
 
   const failure = (e: unknown) => (e instanceof Unauthorized ? setLocked(true) : setError(String((e as Error).message)));
   const dropFiches = (ids: number[] | null) => {
@@ -160,9 +162,10 @@ export function useStore() {
     request<AppState>("/api/state")
       .then((next) => (next.companies.some((c) => c.prochaine_relance !== null && c.prochaine_relance < next.today) ? post("/api/reporter", {}) : next))
       .then((next) => {
-        dropFiches(null);
         setState(next);
         setLocked(false);
+        // Keep shown fiches while refetching: dropping them unmounted the open page on every focus.
+        if (Object.keys(fichesRef.current).length > 0) loadFiches();
       })
       .catch(failure);
 

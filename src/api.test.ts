@@ -248,9 +248,9 @@ describe("base de test (TEST_DATABASE_URL)", () => {
     await auth("/api/entreprise", { method: "POST", body: JSON.stringify({ nom: "TEST-decale" }) });
     const bad = await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: "TEST-decale", date: "2026-02-30" }) });
     expect(bad.status).toBe(400);
-    const res = await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: "TEST-decale", date: "2026-12-01" }) });
+    const res = await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: "TEST-decale", date: "2099-12-01" }) });
     const state = (await res.json()) as { companies: { nom: string; prochaine_relance: string | null }[] };
-    expect(state.companies.find((c) => c.nom === "TEST-decale")?.prochaine_relance).toBe("2026-12-01");
+    expect(state.companies.find((c) => c.nom === "TEST-decale")?.prochaine_relance).toBe("2099-12-01");
   });
 
   test("doublon en casse différente -> 400", async () => {
@@ -762,10 +762,10 @@ describe("base de test (TEST_DATABASE_URL)", () => {
     const nom = "TEST-suivi-relance";
     await auth("/api/entreprise", { method: "POST", body: JSON.stringify({ nom }) });
     await auth("/api/echange", { method: "POST", body: JSON.stringify({ entreprise: nom, type: "mail", date: "2026-10-01" }) });
-    await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: nom, date: "2026-12-01" }) });
+    await auth("/api/relance-date", { method: "POST", body: JSON.stringify({ entreprise: nom, date: "2099-12-01" }) });
     const mail = (await suivi()).interactions.find((i) => i.nom === nom && i.type === "mail")!;
     await auth("/api/echange-modifier", { method: "POST", body: JSON.stringify({ id: String(mail.id), type: "mail", date: "2026-10-01", note: "x" }) });
-    expect((await suivi()).companies.find((c) => c.nom === nom)?.prochaine_relance).toBe("2026-12-01");
+    expect((await suivi()).companies.find((c) => c.nom === nom)?.prochaine_relance).toBe("2099-12-01");
   });
 
   test("lettre renvoyée en brouillon: candidature auto retirée, candidature manuelle gardée", async () => {

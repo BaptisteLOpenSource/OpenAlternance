@@ -787,7 +787,7 @@ x` }) });
     await auth("/api/echange", { method: "POST", body: JSON.stringify({ entreprise: nom, type: "candidature", date: "2026-10-01" }) });
     await auth("/api/lettre-statut", { method: "POST", body: JSON.stringify({ entreprise: nom, statut: "brouillon" }) });
     const restantes = await sql<{ auto: string | null }[]>`SELECT i.auto FROM interactions i JOIN companies c ON c.id = i.company_id WHERE c.nom = ${nom} AND i.type = 'candidature'`;
-    expect(restantes).toEqual([{ auto: null }]);
+    expect([...restantes]).toEqual([{ auto: null }]);
   });
 
   test("poste refusé + poste ouvert: entreprise pas fermée, états par poste", async () => {

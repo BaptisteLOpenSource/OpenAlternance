@@ -319,7 +319,11 @@ async function handlePost(req: Request, path: string): Promise<Response> {
 // Single entry point for every /api/* route. Local server and Vercel function both call it.
 export async function handle(req: Request, peer?: string): Promise<Response> {
   try {
-    return await route(req, peer);
+    return await route(req, peer).catch((error) => {
+      // Neon drops idle pooled sockets: one retry on a fresh one, GET only (no double write).
+      if (req.method !== "GET" || !/CONNECTION_CLOSED|ECONNRESET/.test(String((error as { code?: string }).code))) throw error;
+      return route(req, peer);
+    });
   } catch (error) {
     console.error(error);
     return json({ error: "Erreur serveur" }, 500);

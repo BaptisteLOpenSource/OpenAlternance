@@ -553,7 +553,7 @@ function App() {
           onPalette={() => setPalette(true)}
           actions={<CustomizeMenu commands={COMMANDS.filter((c) => !c.pinned)} hidden={hidden} onToggle={toggleHidden} />}
         />
-        <main id="main" tabIndex={-1} class="mx-auto grid w-full max-w-screen-2xl grid-cols-1 flex-1 content-start gap-4 p-4 outline-none md:gap-6 md:p-6">
+        <main id="main" tabIndex={-1} class="grid w-full grid-cols-1 flex-1 content-start gap-4 p-4 outline-none md:gap-6 md:p-6">
           {companyId === null && <div class="grid motion-safe:animate-fade-up gap-3">
             <h1 class="text-balance text-3xl font-semibold tracking-tight md:text-4xl">{page.label}</h1>
             {state && <p class="text-sm text-muted-foreground">Mis à jour le {new Date(`${state.today}T00:00`).toLocaleDateString("fr-FR", { dateStyle: "full" })}</p>}

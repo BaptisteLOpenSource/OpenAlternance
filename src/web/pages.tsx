@@ -505,7 +505,7 @@ export function LettresPage({ state, send, initial }: { state: AppState; send: S
   ] as const;
   const count = (t: Tab) => (t === "toutes" ? letters.length : groups.find((g) => g.tab === t)!.list.length);
   return (
-    <div class={cn("grid items-start gap-4 md:gap-6", selected && "lg:grid-cols-2")}>
+    <div class={cn("grid items-start gap-4 md:gap-6", selected && "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
       <div class="grid gap-4 md:gap-6">
         {state.pdfs.length > 0 && (
           <Card>
